@@ -44,6 +44,9 @@ const schema = z
     TEXT_SIMILARITY_REJECT: z.coerce.number().min(0).max(1).default(0.985),
     // The review must be posted, and sent, within this many hours of the delivery.
     REVIEW_WINDOW_HOURS: z.coerce.number().positive().default(48),
+    // How far before the recorded delivery a review may be posted and still be
+    // accepted. Orders are often entered well after the goods arrived.
+    REVIEW_BEFORE_DELIVERY_GRACE_HOURS: z.coerce.number().min(0).default(72),
   })
   .superRefine((env, ctx) => {
     const need = (key) => {

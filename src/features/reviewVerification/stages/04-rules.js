@@ -64,6 +64,12 @@ function matchesBusiness(name, businessNames) {
  * and the screenshot sent, within that many hours of the delivery. A review
  * the screenshot shows as that old or older ("2 days ago", "5 months ago")
  * is rejected; so is one whose posting time can't be read.
+ *
+ * Posted before the delivery (beforeDeliveryGraceHours, 72 by default): orders
+ * are often entered into the system long after the goods actually arrived, so
+ * the recorded delivery time is a weak floor. A review posted within the grace
+ * period before it is accepted; earlier than that it is flagged for a person
+ * (manual_review), never rejected outright.
  */
 function evaluate({
   extraction,
@@ -72,6 +78,7 @@ function evaluate({
   businessNames,
   reviewerUses = [],
   reviewWindowHours = 48,
+  beforeDeliveryGraceHours = 72,
 }) {
   const out = [];
   const ex = extraction;
@@ -99,13 +106,16 @@ function evaluate({
   } else if (delivered) {
     // "N hours ago" is precise to the hour: allow 2 hours. Day-level times are
     // coarse ("a day ago" covers 24-47 hours): allow half the age, min 1 day.
+    // On top of that, allow the grace period for back-dated order entry.
     const postedAt = submitted - ex.postedAgeDays * DAY;
-    const tolerance = ex.postedAgeDays < 1 ? 2 * HOUR : Math.max(1, ex.postedAgeDays * 0.5) * DAY;
+    const coarse = ex.postedAgeDays < 1 ? 2 * HOUR : Math.max(1, ex.postedAgeDays * 0.5) * DAY;
+    const tolerance = coarse + beforeDeliveryGraceHours * HOUR;
     if (postedAt + tolerance < delivered) {
       out.push(
         reason(CODES.REVIEW_BEFORE_DELIVERY, {
           postedRelative: ex.postedRelative,
           daysBeforeDelivery: Math.round((delivered - postedAt) / DAY),
+          graceHours: beforeDeliveryGraceHours,
         }),
       );
     }
@@ -152,6 +162,7 @@ async function run(ctx, deps) {
     businessNames: deps.env.BUSINESS_NAMES,
     reviewerUses,
     reviewWindowHours: deps.env.REVIEW_WINDOW_HOURS,
+    beforeDeliveryGraceHours: deps.env.REVIEW_BEFORE_DELIVERY_GRACE_HOURS,
   });
   ctx.reasons.push(...found);
   return { reviewerUses: reviewerUses.length, reasons: found.map((r) => r.code) };

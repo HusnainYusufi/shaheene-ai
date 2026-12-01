@@ -11,7 +11,12 @@ const REASONS = Object.freeze({
   NOT_A_REVIEW: { effect: 'reject', label: 'Image is not a review screenshot' },
   WRONG_BUSINESS: { effect: 'reject', label: 'Review is for another business' },
   BUSINESS_UNREADABLE: { effect: 'manual_review', label: 'Business name not readable' },
-  REVIEW_BEFORE_DELIVERY: { effect: 'reject', label: 'Review was posted before the delivery' },
+  // manual_review, not reject: orders are often entered long after the goods
+  // arrived, so the recorded delivery time is not a reliable floor.
+  REVIEW_BEFORE_DELIVERY: {
+    effect: 'manual_review',
+    label: 'Review was posted before the delivery',
+  },
   REVIEW_TOO_OLD: {
     effect: 'reject',
     label: 'Review was posted too long ago (outside the review window)',

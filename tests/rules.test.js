@@ -103,16 +103,46 @@ t('no posting time visible needs a better screenshot', () =>
     'POSTED_TIME_UNREADABLE',
   ]),
 );
-t('posted hours before the delivery', () =>
-  // Delivered 12:00, sent 14:00, "10 hours ago" = posted 04:00.
+t('posted hours before the delivery is inside the grace period', () =>
+  // Delivered 12:00, sent 14:00, "10 hours ago" = posted 04:00. Orders are
+  // often entered after the goods arrived, so this is accepted.
   assert.deepStrictEqual(
     run(
       { postedRelative: '10 hours ago', postedAgeDays: 0.42 },
       { submittedAt: '2026-11-10T14:00:00+03:00' },
     ),
-    ['REVIEW_BEFORE_DELIVERY'],
+    [],
   ),
 );
+t('posted further back than the grace period is flagged, not rejected', () => {
+  // 20 hours of grace: the same review posted 10 hours before delivery is
+  // outside it, and the reason only asks for a person to look.
+  const reasons = evaluate({
+    extraction: { ...base, postedRelative: '10 hours ago', postedAgeDays: 0.42 },
+    submittedAt: '2026-11-10T14:00:00+03:00',
+    deliveredAt: DELIVERED,
+    businessNames: BUSINESS,
+    beforeDeliveryGraceHours: 0,
+  });
+  assert.deepStrictEqual(
+    reasons.map((r) => r.code),
+    ['REVIEW_BEFORE_DELIVERY'],
+  );
+  assert.strictEqual(reasons[0].effect, 'manual_review');
+  assert.strictEqual(reasons[0].detail.graceHours, 0);
+});
+t('the grace period is configurable', () => {
+  const posted10hEarly = (graceHours) =>
+    evaluate({
+      extraction: { ...base, postedRelative: '10 hours ago', postedAgeDays: 0.42 },
+      submittedAt: '2026-11-10T14:00:00+03:00',
+      deliveredAt: DELIVERED,
+      businessNames: BUSINESS,
+      beforeDeliveryGraceHours: graceHours,
+    }).map((r) => r.code);
+  assert.deepStrictEqual(posted10hEarly(0), ['REVIEW_BEFORE_DELIVERY']);
+  assert.deepStrictEqual(posted10hEarly(72), []);
+});
 t('posted just after the delivery', () =>
   assert.deepStrictEqual(
     run(
