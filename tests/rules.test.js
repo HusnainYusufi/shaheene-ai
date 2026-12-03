@@ -6,6 +6,7 @@ import {
   editDistance,
 } from '../src/features/reviewVerification/stages/04-rules.js';
 import { decide } from '../src/features/reviewVerification/stages/07-decide.js';
+import { CODES, reason } from '../src/features/reviewVerification/reasonCodes.js';
 import { normalizeArabic, nameKey, scrubPhones } from '../src/utils/arabicText.js';
 
 const BUSINESS = ['legend sleep', 'ليجند سليب', 'ليجند'];
@@ -185,6 +186,15 @@ t('decide: reject wins over manual_review', () => {
   assert.strictEqual(decide(reasons), 'reject');
   assert.strictEqual(decide(reasons.filter((r) => r.effect !== 'reject')), 'manual_review');
   assert.strictEqual(decide([]), 'approve');
+});
+
+t('decide: a generic-text note alone approves; copied text still blocks', () => {
+  const note = reason(CODES.TEMPLATED_TEXT, { rationale: 'short generic praise' });
+  assert.strictEqual(note.effect, 'note');
+  assert.strictEqual(decide([note]), 'approve');
+  assert.strictEqual(decide([note, reason(CODES.TEXT_SIMILAR)]), 'manual_review');
+  assert.strictEqual(decide([note, reason(CODES.TEXT_DUPLICATE)]), 'reject');
+  assert.strictEqual(decide([note, reason(CODES.NEGATIVE_REVIEW)]), 'reject');
 });
 
 t('normalizeArabic', () => {

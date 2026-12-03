@@ -2,8 +2,10 @@
  * Every reason a check can give. `effect` is what the code does to the decision:
  *   reject        -> clear evidence against the review
  *   manual_review -> not proven good enough to pay
- * legend-delivery pays only on approve: both effects end as a rejected review,
- * with the reason shown to the driver, who may send a better screenshot.
+ *   note          -> recorded for the office, does not change the decision
+ * legend-delivery pays only on approve: reject and manual_review end as a
+ * rejected review, with the reason shown to the driver, who may send a better
+ * screenshot. Notes are never shown to the driver as a reason.
  */
 const REASONS = Object.freeze({
   DUPLICATE_IMAGE: { effect: 'reject', label: 'Same screenshot already submitted' },
@@ -27,7 +29,10 @@ const REASONS = Object.freeze({
   NO_REVIEW_TEXT: { effect: 'manual_review', label: 'Review has no written text' },
   TEXT_DUPLICATE: { effect: 'reject', label: 'Review text copied from another review' },
   TEXT_SIMILAR: { effect: 'manual_review', label: 'Review text very close to another review' },
-  TEMPLATED_TEXT: { effect: 'manual_review', label: 'Review text looks templated' },
+  // A note only: real customers often write short, generic praise ("excellent
+  // product and quality"), and rejecting it blocked genuine reviews. Copied or
+  // near-identical text is still caught by TEXT_DUPLICATE / TEXT_SIMILAR.
+  TEMPLATED_TEXT: { effect: 'note', label: 'Review text looks generic (noted, does not block)' },
   LOW_CONFIDENCE: { effect: 'manual_review', label: 'AI not confident in what it read' },
   IMAGE_UNREADABLE: { effect: 'manual_review', label: 'Screenshot could not be processed' },
   SUSPECTED_EDIT: { effect: 'manual_review', label: 'Screenshot looks edited' },
