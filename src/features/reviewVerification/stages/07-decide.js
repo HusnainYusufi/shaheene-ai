@@ -1,6 +1,6 @@
 /**
- * approve        -> no reasons at all
- * manual_review  -> only manual_review reasons
+ * approve        -> no reject or manual_review reasons (notes don't count)
+ * manual_review  -> manual_review reasons, no reject reason
  * reject         -> at least one reject reason
  * The AI never pays out on its own: legend-delivery decides what to do with each verdict.
  */

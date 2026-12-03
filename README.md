@@ -4,7 +4,7 @@ AI verification service for Shaheen, the Legend Sleep delivery platform.
 
 Drivers earn a reward (5 SAR) for each customer review they collect. In the driver app, they upload a screenshot of the review. legend-delivery stores the screenshot and asks this service to check it. The service returns one of three verdicts, `approve`, `manual_review` or `reject`, each with reason codes.
 
-There is no human check. legend-delivery approves the review and pays the reward only on `approve`. Both other verdicts reject the review, and the driver sees the reason in the app and may send a better screenshot. `manual_review` still exists so that the record shows which rejections were clear evidence and which were "not proven good enough".
+There is no human check. legend-delivery approves the review and pays the reward only on `approve`. Both other verdicts reject the review, and the driver sees the reason in the app and may send a better screenshot. `manual_review` still exists so that the record shows which rejections were clear evidence and which were "not proven good enough". A third effect, `note`, is recorded for the office but never changes the verdict: generic-sounding text (`TEMPLATED_TEXT`) is a note, because genuine customers often write short, generic praise; copied or near-identical text is still rejected.
 
 A review earns the reward only when all of these are true:
 
@@ -25,7 +25,7 @@ worker ◀───────────────────────�
   04 rules           business name, 48-hour review window, reviewer reuse, rating, confidence
   05 textSimilarity  local embeddings (multilingual-e5-small) + pgvector cosine search
   06 classify        LLM: genuine vs templated, sentiment
-  07 decide          any reject reason → reject; any manual_review reason → manual_review; else approve
+  07 decide          any reject reason → reject; any manual_review reason → manual_review; else approve (notes don't count)
   └─▶ POST legend-delivery /internal/reviews/:id/ai-check
 ```
 
