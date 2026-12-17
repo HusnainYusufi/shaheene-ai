@@ -8,11 +8,19 @@ import { startBoss, stopBoss } from './queue/boss.js';
 import { serviceAuth } from './middlewares/serviceAuth.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
 import reviewVerificationRoutes from './features/reviewVerification/routes.js';
+import { whatsappRoutes, whatsappJson } from './features/whatsappUpdates/routes.js';
+import { llmFor } from './providers/llm/index.js';
 import { startReviewVerificationWorker } from './features/reviewVerification/worker.js';
 
-function buildApp() {
+/**
+ * deps.whatsappLlm: the LLM adapter that reads WhatsApp updates (tests pass a
+ * fake one); main() passes the one WHATSAPP_LLM_PROVIDER selects.
+ */
+function buildApp(deps = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Screenshots come as base64 JSON: a larger body limit, for authenticated callers only.
+  app.use('/v1/whatsapp', serviceAuth, whatsappJson);
   app.use(express.json({ limit: '100kb' }));
 
   // Open so Docker / PM2 can probe it. Returns no data beyond up/down.
@@ -27,6 +35,8 @@ function buildApp() {
 
   app.use(serviceAuth);
   app.use(reviewVerificationRoutes);
+  if (deps.whatsappLlm)
+    app.use(whatsappRoutes({ llm: deps.whatsappLlm, timeoutMs: env.LLM_TIMEOUT_MS }));
 
   app.use(notFound);
   app.use(errorHandler);
@@ -42,8 +52,11 @@ async function main() {
   await startBoss();
   await startReviewVerificationWorker();
 
-  const server = buildApp().listen(env.PORT, () => {
-    console.log(`[shaheen-ai] listening on :${env.PORT} (llm=${env.LLM_PROVIDER})`);
+  const whatsappLlm = await llmFor(env.WHATSAPP_LLM_PROVIDER);
+  const server = buildApp({ whatsappLlm }).listen(env.PORT, () => {
+    console.log(
+      `[shaheen-ai] listening on :${env.PORT} (llm=${env.LLM_PROVIDER}, whatsapp=${env.WHATSAPP_LLM_PROVIDER || env.LLM_PROVIDER})`,
+    );
   });
 
   const shutdown = async (signal) => {

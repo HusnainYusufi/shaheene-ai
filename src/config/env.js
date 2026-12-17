@@ -21,6 +21,11 @@ const schema = z
     LEGEND_DELIVERY_TOKEN: z.string().min(32),
 
     LLM_PROVIDER: z.enum(['minimax', 'anthropic']).default('minimax'),
+    // Reads WhatsApp updates for the Order Checker. Unset: same as LLM_PROVIDER.
+    WHATSAPP_LLM_PROVIDER: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.enum(['minimax', 'anthropic']).optional(),
+    ),
     ANTHROPIC_API_KEY: z.string().optional(),
     ANTHROPIC_MODEL: z.string().default('claude-opus-5-5'),
     ANTHROPIC_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
@@ -54,8 +59,9 @@ const schema = z
           message: `required with the selected provider`,
         });
     };
-    if (env.LLM_PROVIDER === 'anthropic') need('ANTHROPIC_API_KEY');
-    if (env.LLM_PROVIDER === 'minimax') need('MINIMAX_API_KEY');
+    const providers = [env.LLM_PROVIDER, env.WHATSAPP_LLM_PROVIDER];
+    if (providers.includes('anthropic')) need('ANTHROPIC_API_KEY');
+    if (providers.includes('minimax')) need('MINIMAX_API_KEY');
     if (env.EMBEDDINGS_PROVIDER === 'voyage') need('VOYAGE_API_KEY');
   });
 
