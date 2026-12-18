@@ -13,4 +13,10 @@ const adapters = {
 
 const llm = await adapters[env.LLM_PROVIDER]();
 
+/** The adapter for one provider by name (a feature may use its own, e.g. WHATSAPP_LLM_PROVIDER). */
+async function llmFor(provider = env.LLM_PROVIDER) {
+  return provider === env.LLM_PROVIDER ? llm : adapters[provider]();
+}
+
 export default llm;
+export { llmFor };

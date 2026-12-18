@@ -85,6 +85,32 @@ The endpoint responds `202 { checkId, status }`. If a check for the same review 
 
 `GET /checks/:id` returns the check's status, decision, reasons, per-stage results, extracted fields, classification, model and prompt versions.
 
+`POST /v1/whatsapp/extract` reads one WhatsApp update for the Order Checker (legend-delivery `features/order-checker`). The update is a chat screenshot, pasted text, or both, in Arabic or English. The call is synchronous and stores nothing.
+
+```json
+{ "text": "الغاء الطلب 301234567", "image": { "mime": "image/png", "data": "<base64>" } }
+```
+
+Send `text`, `image` or both. Images may be JPEG, PNG, WEBP or GIF, up to 10 MB. HEIC and HEIF are accepted only if the server's `sharp` build can decode them; otherwise the call returns `422 IMAGE_UNREADABLE`. This route takes JSON bodies up to 15 MB. Every other route keeps the 100 kB limit.
+
+```json
+{
+  "readable": true,
+  "conflict": false,
+  "notes": null,
+  "items": [{ "orderNo": "301234567", "action": "CANCEL", "details": "…", "newCity": null }],
+  "model": "…",
+  "promptVersion": "whatsapp.extract.v1",
+  "usage": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+}
+```
+
+- `action` is one of `CANCEL`, `POSTPONE`, `HOLD`, `ADDRESS_CHANGE`, `NOTE` or `PROCEED`.
+- Order numbers are converted to digits only. Arabic-Indic digits become 0-9.
+- Nothing here is final: legend-delivery shows the items to a person, who corrects them and confirms them before they count.
+
+`WHATSAPP_LLM_PROVIDER` selects the model for this route. When it is unset, the route uses `LLM_PROVIDER`.
+
 ## legend-delivery side
 
 Built in legend-delivery `features/review` (`ShaheenAi.js`, `InternalReviewController.js`, `ReviewAiJob.js`). The client here lives in `src/clients/legendDelivery.js`.
@@ -106,7 +132,7 @@ legend-delivery also needs `SHAHEEN_AI_URL`. Without it the integration is off a
 ## Tests and evals
 
 ```bash
-npm test                    # plain assert scripts, no DB or network
+npm test                    # plain assert scripts, no DB or network (the WhatsApp route uses a fake LLM)
 npm run eval:extraction     # real LLM calls, costs money
 ```
 
